@@ -6,7 +6,7 @@ struct TimersView: View {
     @State private var edit = EditMode.inactive
     @State private var label = ""
     @State private var sound = Ringtones.standard
-    @State private var soundOpen = Screens.name == "timer-sound"
+    @State private var soundOpen = false
     @State private var adding = false
     @State private var open: UUID?
 
@@ -38,7 +38,7 @@ struct TimersView: View {
                                 .trashSwipe { withAnimation { app.recents.removeAll { $0.id == r.id } } }
                         }
                         .onDelete { app.recents.remove(atOffsets: $0) }
-                    } header: { AlarmHeader { Text("Seneste") } }
+                    } header: { AlarmHeader(height: 36) { Text("Seneste") } }
                 }
             }
             .listStyle(.plain)
@@ -116,7 +116,7 @@ private struct TimerSetup: View {
             .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(L.box))
             .padding(.horizontal, L.side)
             .padding(.top, 34)
-            .padding(.bottom, 40)
+            .padding(.bottom, 32)
         }
     }
 }
@@ -131,16 +131,17 @@ private struct TimerWheels: UIViewRepresentable {
         let b = Box()
         b.picker.dataSource = context.coordinator
         b.picker.delegate = context.coordinator
-        for i in 0..<3 { b.picker.selectRow(C.start(i) + value[i], inComponent: i, animated: false) }
+        for i in 0..<3 { b.picker.selectRow(value[i], inComponent: i, animated: false) }
         b.setHours(value[0])
         return b
     }
 
     func updateUIView(_ b: Box, context: Context) {
         context.coordinator.parent = self
-        for i in 0..<3 where b.picker.selectedRow(inComponent: i) % C.count(i) != value[i] {
-            b.picker.selectRow(C.start(i) + value[i], inComponent: i, animated: false)
-        }
+        // Kun ved ændringer udefra: ellers bremses et hjul, der stadig drejer
+        guard value != context.coordinator.last else { return }
+        context.coordinator.last = value
+        for i in 0..<3 { b.picker.selectRow(value[i], inComponent: i, animated: false) }
         b.setHours(value[0])
     }
 
@@ -176,11 +177,10 @@ private struct TimerWheels: UIViewRepresentable {
 
     final class C: NSObject, UIPickerViewDataSource, UIPickerViewDelegate {
         var parent: TimerWheels
-        init(_ p: TimerWheels) { parent = p }
+        var last: [Int]
+        init(_ p: TimerWheels) { parent = p; last = p.value }
 
         static func count(_ c: Int) -> Int { c == 0 ? 24 : 60 }
-        /// Minutter og sekunder kører rundt, timer gør ikke … i den ægte app slutter alle tre ved enderne
-        static func start(_ c: Int) -> Int { 0 }
 
         func numberOfComponents(in p: UIPickerView) -> Int { 3 }
         func pickerView(_ p: UIPickerView, numberOfRowsInComponent c: Int) -> Int { Self.count(c) }
@@ -194,7 +194,11 @@ private struct TimerWheels: UIViewRepresentable {
             return l
         }
 
-        func pickerView(_ p: UIPickerView, didSelectRow r: Int, inComponent c: Int) { parent.value[c] = r }
+        func pickerView(_ p: UIPickerView, didSelectRow r: Int, inComponent c: Int) {
+            last[c] = r
+            parent.value = last
+            (p.superview as? Box)?.setHours(last[0])
+        }
     }
 
     /// Tal med højre kant et fast sted i kolonnen
@@ -226,7 +230,7 @@ private struct RecentRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 0) {
-                Text(ClockText.length(recent.length)).font(.system(size: L.digits, weight: .thin)).fixedSize().frame(height: 68)
+                Text(ClockText.length(recent.length)).font(L.digitFont).fixedSize().frame(height: 68)
                 Text(recent.label.isEmpty ? ClockText.words(recent.length) : recent.label).font(.system(size: 17)).lineLimit(1)
             }
             .foregroundStyle(L.gray)

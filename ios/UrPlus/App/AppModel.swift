@@ -80,7 +80,6 @@ final class AppModel {
     @ObservationIgnored private var lastCommand = UserDefaults.standard.string(forKey: "ur.command") ?? ""
     @ObservationIgnored private var taps: [Date] = []
     @ObservationIgnored private var padDigits: String?
-    @ObservationIgnored private var demo = false
 
     static var nowMs: Double { (Date().timeIntervalSince1970 * 1000).rounded() }
     /// Går også videre, mens telefonen sover
@@ -105,21 +104,17 @@ final class AppModel {
         honestLeft = secrets.active.honestRuns
         relay.onState = { [weak self] st in MainActor.assumeIsolated { self?.received(st) } }
         relay.onStatus = { [weak self] s in MainActor.assumeIsolated { self?.status = s } }
-        Screens.prepare(self)
         publish(force: true)
-        if !demo { system.clean() }
+        system.clean()
         syncSystem()
         connect()
         tick = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.beat() } }
     }
 
     private func save<T: Encodable>(_ k: String, _ v: T) {
-        guard !demo, let d = try? JSONEncoder().encode(v) else { return }
+        guard let d = try? JSONEncoder().encode(v) else { return }
         UserDefaults.standard.set(d, forKey: "ur." + k)
     }
-
-    /// Kun til skærmbilleder i CI: intet gemmes
-    func beginDemo() { demo = true }
 
     // MARK: Forrest og bagest
 
@@ -160,7 +155,7 @@ final class AppModel {
     // MARK: Relæet
 
     func connect() {
-        if secrets.relay && !demo { relay.listen(secrets.room) } else { relay.stop() }
+        if secrets.relay { relay.listen(secrets.room) } else { relay.stop() }
     }
 
     private func received(_ st: [String: Any]) {
@@ -361,7 +356,7 @@ final class AppModel {
         panelOpen = false
         sheetsClosed += 1
         ringing = r
-        if !demo { sound.start(tone) }
+        sound.start(tone)
     }
 
     /// Ark lukkes, når det ringer
@@ -415,7 +410,7 @@ final class AppModel {
 
     /// Spørg om lov (iOS viser sit eget spørgsmål én gang)
     func askSystem() {
-        guard secrets.systemAlarm, !demo, !system.allowed, !system.denied else { return }
+        guard secrets.systemAlarm, !system.allowed, !system.denied else { return }
         Task { if await system.ask() { syncSystem() } }
     }
 
@@ -435,7 +430,6 @@ final class AppModel {
     }
 
     private func syncSystem() {
-        guard !demo else { return }
         let now = Date()
         due = [:]
         var specs: [SystemSpec] = []
@@ -511,7 +505,7 @@ final class AppModel {
     // MARK: Peek
 
     private func peek(_ kind: String, _ time: String, _ text: String) {
-        guard secrets.sendPeek, !demo else { return }
+        guard secrets.sendPeek else { return }
         lastPeek = "\(time) \(text)".trimmingCharacters(in: .whitespaces)
         relay.send(UrRelay.peek(kind: kind, time: time, text: text, share: secrets.sharePeek, now: Self.nowMs))
     }

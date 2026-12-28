@@ -7,8 +7,8 @@ Basis og fælles regler: https://github.com/Thyxo/Thyxo (guides/magi.md, guides/
 ## Byg og udgiv
 
 - `cd ios && xcodegen generate`. Test (også på Linux): `cd ios && swiftc -swift-version 5 UrPlus/Model/*.swift Tests/main.swift -o /tmp/t && /tmp/t`.
-- CI (`.github/workflows/ios.yml`): alle branches bygger og tester, **kun `main`** laver Release og opdaterer `sidestore/apps.json`. **Hent `main` før du pusher.** Hæv `MARKETING_VERSION` i `ios/project.yml` ved større ændringer.
-- `skaerme.yml` (kun `claude/**` og `skaerme/**`): skærmbilleder fra simulatoren som artifact. Skærmen vælges med `UR_SCREEN` (`App/Screens.swift`).
+- CI (`.github/workflows/ios.yml`) kører kun på `main`: test og byg samtidig → Release → `sidestore/apps.json`. **Hent `main` før du pusher.** Hæv `MARKETING_VERSION` i `ios/project.yml` ved større ændringer.
+- Ejeren vil have hurtige builds og sammenligner selv udseendet på telefonen: ingen simulator eller skærmbilleder i CI.
 
 ## Arkitektur
 

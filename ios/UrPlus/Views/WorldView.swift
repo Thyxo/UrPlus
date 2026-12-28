@@ -3,7 +3,7 @@ import SwiftUI
 struct WorldView: View {
     @Environment(AppModel.self) private var app
     @State private var edit = EditMode.inactive
-    @State private var adding = Screens.name == "city"
+    @State private var adding = false
 
     var body: some View {
         NavigationStack {
@@ -32,7 +32,6 @@ struct WorldView: View {
         .sheet(isPresented: $adding) { CityPicker() }
         .onChange(of: app.sheetsClosed) { adding = false }
         .onChange(of: app.tab) { edit = .inactive }
-        .onAppear { if Screens.name == "world-edit" { edit = .active } }
     }
 }
 
@@ -43,14 +42,14 @@ private struct WorldRow: View {
 
     var body: some View {
         HStack(alignment: .lastTextBaseline, spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2.5) {
                 Text(ClockText.offset(zone: city.timeZone, home: .current, now: now)).font(.system(size: 15)).foregroundStyle(L.gray)
                 Text(city.name).font(.system(size: 28)).lineLimit(1).minimumScaleFactor(0.6)
             }
             Spacer(minLength: 0)
             if !editing {
                 Text(ClockText.clock(now, zone: city.timeZone))
-                    .font(.system(size: L.digits, weight: .thin))
+                    .font(L.digitFont)
                     .fixedSize()
                     .transition(.opacity)
             }

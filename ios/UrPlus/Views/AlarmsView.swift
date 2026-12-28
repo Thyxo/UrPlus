@@ -23,7 +23,7 @@ struct AlarmsView: View {
                     .frame(height: 65.5)
                     .blackRow()
                 } header: {
-                    AlarmHeader { Image(systemName: "bed.double.fill").font(.system(size: 17)); Text("Søvn | Vågn op") }
+                    AlarmHeader(height: 67) { Image(systemName: "bed.double.fill").font(.system(size: 17)); Text("Søvn | Vågn op") }
                 }
                 Section {
                     ForEach(app.shownAlarms) { a in
@@ -36,7 +36,7 @@ struct AlarmsView: View {
                     }
                     .onDelete { i in i.map { app.shownAlarms[$0].id }.forEach(app.removeAlarm) }
                 } header: {
-                    AlarmHeader { Text("Andre") }
+                    AlarmHeader(height: 74) { Text("Andre") }
                 }
             }
             .listStyle(.plain)
@@ -52,10 +52,6 @@ struct AlarmsView: View {
         .sheet(item: $sheet, onDismiss: { edit = .inactive }) { AlarmEdit(draft: $0) }
         .onChange(of: app.sheetsClosed) { sheet = nil }
         .onChange(of: app.tab) { edit = .inactive }
-        .onAppear {
-            if Screens.name == "alarms-edit" { edit = .active }
-            if Screens.name == "alarm-add" || Screens.name == "alarm-sound" { sheet = .new() }
-        }
     }
 }
 
@@ -72,13 +68,18 @@ struct AlarmDraft: Identifiable {
 
 /// Overskrifterne "Søvn | Vågn op", "Andre" og "Seneste"
 struct AlarmHeader<C: View>: View {
+    /// Fra listens top (eller mellemrummet over) til stregen under
+    let height: CGFloat
     @ViewBuilder let content: C
     var body: some View {
         HStack(spacing: 4) { content }
             .font(.system(size: 20, weight: .semibold))
             .foregroundStyle(.white)
             .textCase(nil)
+            .padding(.bottom, 11.5)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: height, alignment: .bottom)
+            .overlay(alignment: .bottom) { Rectangle().fill(L.line).frame(height: 0.66) }
             .listRowInsets(EdgeInsets(top: 0, leading: L.side, bottom: 0, trailing: L.side))
     }
 }
@@ -91,7 +92,7 @@ private struct AlarmRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 0) {
-                Text(alarm.time).font(.system(size: L.digits, weight: .thin)).fixedSize().frame(height: 66)
+                Text(alarm.time).font(L.digitFont).fixedSize().frame(height: 66)
                 Text(alarm.subtitle).font(.system(size: 15)).lineLimit(1)
             }
             .foregroundStyle(alarm.on ? Color.white : L.gray)
@@ -115,7 +116,7 @@ struct AlarmEdit: View {
     @State private var a: AlarmItem
     @State private var time: Date
     @State private var snoozeWheel = false
-    @State private var path: [String] = Screens.name == "alarm-sound" ? ["sound"] : []
+    @State private var path: [String] = []
     @FocusState private var typing: Bool
     private let isNew: Bool
 

@@ -7,6 +7,8 @@ enum L {
     static let alarmRow = 103.7
     /// De store, tynde tal (alarmer, verdensur, seneste)
     static let digits = 60.0
+    /// Listernes tal er lidt kraftigere end stopurets (målt: 2,95 pt streg mod 2,25 i "thin")
+    static let digitFont = Font(UIFont.systemFont(ofSize: digits, weight: UIFont.Weight(rawValue: -0.46)))
     static let side = 16.0
     static let stopDigits = 88.0
     static let button = 84.0
@@ -27,7 +29,10 @@ struct MainTabs: View {
     var body: some View {
         @Bindable var app = app
         TabView(selection: $app.tab) {
-            Tab("Verdensur", systemImage: "globe", value: MainTab.world) { WorldView() }
+            Tab(value: MainTab.world) { WorldView() } label: {
+                // Kloden skal være streger, ikke fyldt
+                Label { Text("Verdensur") } icon: { Image(systemName: "globe").environment(\.symbolVariants, .none) }
+            }
             Tab("Alarmer", systemImage: "alarm.fill", value: MainTab.alarms) { AlarmsView() }
             Tab("Stopur", systemImage: "stopwatch.fill", value: MainTab.stopwatch) { StopwatchView() }
             Tab("Tidtagninger", systemImage: "timer", value: MainTab.timers) { TimersView() }

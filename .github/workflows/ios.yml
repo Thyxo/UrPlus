@@ -1,8 +1,9 @@
-# Fra SecretKeys. Alle branches bygger og tester; kun main udgiver (Release + SideStore-source).
+# Kun main: test og byg kører samtidig, så udgivelsen er hurtig. Release + SideStore-source.
 name: iOS (SideStore)
 
 on:
   push:
+    branches: [main]
     paths: ["ios/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 
@@ -26,12 +27,6 @@ jobs:
           if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
           xcodebuild -version
 
-      - name: Hurtig test (Model)
-        run: |
-          cd ios
-          swiftc -O -swift-version 5 -o /tmp/quicktest UrPlus/Model/*.swift Tests/main.swift
-          /tmp/quicktest
-
       - name: XcodeGen
         run: |
           curl -fsSL --retry 3 -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
@@ -50,15 +45,20 @@ jobs:
         run: |
           cd ios
           mkdir -p build
+          # Testene kører ved siden af, mens der bygges
+          (swiftc -swift-version 5 -o /tmp/t UrPlus/Model/*.swift Tests/main.swift && /tmp/t) > /tmp/test.log 2>&1 & T=$!
           xcodebuild archive \
             -project UrPlus.xcodeproj -scheme UrPlus \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -archivePath build/UrPlus.xcarchive \
             CURRENT_PROJECT_VERSION=${{ steps.v.outputs.build }} \
+            COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             > build/xcodebuild.log 2>&1 || true
           grep -E "error:|\*\* ARCHIVE" build/xcodebuild.log | sort -u | head -80 || true
           test -d build/UrPlus.xcarchive/Products/Applications/UrPlus.app || { grep -A4 "error:" build/xcodebuild.log | head -200; exit 1; }
+          wait $T || { cat /tmp/test.log; exit 1; }
+          tail -1 /tmp/test.log
 
       - name: Pak IPA
         run: |
@@ -69,13 +69,7 @@ jobs:
           zip -qry UrPlus.ipa Payload
           ls -la UrPlus.ipa
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: UrPlus-${{ steps.v.outputs.tag }}
-          path: ios/build/UrPlus.ipa
-
       - name: GitHub Release
-        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -85,7 +79,6 @@ jobs:
             --notes "Installeres med SideStore (source: https://raw.githubusercontent.com/${{ github.repository }}/main/sidestore/apps.json)."
 
       - name: Opdatér SideStore-source
-        if: github.ref == 'refs/heads/main'
         env:
           VERSION: ${{ steps.v.outputs.version }}
           BUILD: ${{ steps.v.outputs.build }}

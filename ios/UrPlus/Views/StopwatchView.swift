@@ -9,29 +9,26 @@ struct StopwatchView: View {
         let _ = app.stopRev
         let sw = app.stopwatch
         let running = sw.state == .running
-        // Når den står stille, tegnes den kun ved tryk (og kort, mens viseren lander)
-        TimelineView(.animation(minimumInterval: nil, paused: !running && !app.dial)) { _ in
-            let t = AppModel.clock
-            let total = sw.displayMs(t), cs = StopFormat.cs(ms: total)
-            GeometryReader { box in
-                VStack(spacing: 0) {
-                    TabView(selection: $app.dial) {
-                        digits(cs).tag(false)
-                        Dial(total: total, lap: sw.laps.isEmpty ? nil : total - Double(sw.sumLaps) * 10, text: StopFormat.text(cs)).tag(true)
-                    }
-                    .tabViewStyle(.page(indexDisplayMode: .never))
-                    .frame(height: 392)
-                    .padding(.top, 52)
-                    buttons(sw.state)
-                        .frame(height: L.button)
-                        .padding(.top, 393 - 52 - 392 + 0.5)
-                    Rectangle().fill(Color(white: 0.09)).frame(height: 0.66).padding(.horizontal, 15).padding(.top, 16)
-                    LapList(laps: sw.laps, current: sw.state == .idle ? nil : max(0, cs - sw.sumLaps))
+        GeometryReader { box in
+            VStack(spacing: 0) {
+                TabView(selection: $app.dial) {
+                    Live(running) { _, cs in digits(cs) }.tag(false)
+                    Live(running) { total, cs in
+                        Dial(total: total, lap: sw.laps.isEmpty ? nil : total - Double(sw.sumLaps) * 10, text: StopFormat.text(cs))
+                    }.tag(true)
                 }
-                .frame(width: box.size.width, alignment: .top)
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .frame(height: 392)
+                .padding(.top, 52)
+                buttons(sw.state)
+                    .frame(height: L.button)
+                    .padding(.top, 393 - 52 - 392 + 0.5)
+                Rectangle().fill(Color(white: 0.09)).frame(height: 0.66).padding(.horizontal, 15).padding(.top, 16)
+                LapList(laps: sw.laps, running: running, active: sw.state != .idle)
             }
-            .ignoresSafeArea(edges: .top)
+            .frame(width: box.size.width, alignment: .top)
         }
+        .ignoresSafeArea(edges: .top)
         .background(Color.black.ignoresSafeArea())
     }
 
@@ -80,6 +77,26 @@ struct StopwatchView: View {
     }
 }
 
+/// Tegner kun sit indhold om, mens uret går. Resten af skærmen står stille, så swipes og tryk er glatte.
+private struct Live<C: View>: View {
+    @Environment(AppModel.self) private var app
+    let running: Bool
+    let content: (_ ms: Double, _ cs: Int) -> C
+
+    init(_ running: Bool, @ViewBuilder content: @escaping (Double, Int) -> C) {
+        self.running = running
+        self.content = content
+    }
+
+    var body: some View {
+        let _ = app.stopRev
+        TimelineView(.animation(paused: !running)) { _ in
+            let total = app.stopwatch.displayMs(AppModel.clock)
+            content(total, StopFormat.cs(ms: total))
+        }
+    }
+}
+
 /// De store tal. Hvert tegn har fast bredde, så tallet ikke flytter sig, mens det tæller.
 private struct StopDigits: View {
     let text: String
@@ -125,13 +142,14 @@ struct RoundButton: View {
 
 private struct LapList: View {
     let laps: [Int]
-    let current: Int?
+    let running: Bool
+    let active: Bool
 
     var body: some View {
         let ex = Stopwatch.extremes(laps)
         ScrollView {
             LazyVStack(spacing: 0) {
-                if let current { row(laps.count + 1, current, .white) }
+                if active { Live(running) { _, cs in row(laps.count + 1, max(0, cs - laps.reduce(0, +)), .white) } }
                 ForEach(Array(laps.enumerated().reversed()), id: \.offset) { i, v in
                     row(i + 1, v, i == ex?.fast ? L.green : i == ex?.slow ? L.red : .white)
                 }
