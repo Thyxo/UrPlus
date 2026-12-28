@@ -7,7 +7,7 @@ on:
     paths: ["ios/**", ".github/workflows/skaerme.yml"]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: skaerme-${{ github.ref }}
@@ -35,20 +35,19 @@ jobs:
           RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['platform']=='iOS' and r['isAvailable']][-1])")
           D=$(xcrun simctl create ur com.apple.CoreSimulator.SimDeviceType.iPhone-16 "$RT")
           xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b
-          xcrun simctl spawn "$D" defaults write -g AppleLanguages -array da-DK
-          xcrun simctl spawn "$D" defaults write -g AppleLocale da_DK
-          xcrun simctl shutdown "$D"; xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b
           xcrun simctl install "$D" ios/build/Debug-iphonesimulator/UrPlus.app
           mkdir -p shots
           for s in warmup world world-edit city alarms alarms-edit alarm-add alarm-sound stop laps dial timers timer-sound timers-run ring ring-long panel; do
-            SIMCTL_CHILD_UR_SCREEN=$s xcrun simctl launch --terminate-running-process "$D" dk.thyxo.urplus || true
+            SIMCTL_CHILD_UR_SCREEN=$s xcrun simctl launch --terminate-running-process "$D" dk.thyxo.urplus -AppleLanguages '(da-DK)' -AppleLocale da_DK || true
             if [ $s = warmup ]; then sleep 15; else sleep 5; fi
             xcrun simctl io "$D" screenshot "shots/$s.png" || true
           done
           rm -f shots/warmup.png
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: skaerme
-          path: shots
-          if-no-files-found: ignore
+      # Lægges på grenen selv (mappen skaerme/), så de kan hentes med git. Slettes, før noget lægges på main.
+      - name: Gem
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -rf skaerme && mkdir skaerme
+          for f in shots/*.png; do sips -Z 1704 "$f" --out "skaerme/$(basename "$f")" >/dev/null; done
+          git add skaerme && git commit -qm "Skærmbilleder" && git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}"
