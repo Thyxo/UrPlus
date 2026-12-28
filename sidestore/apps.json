@@ -1,0 +1,21 @@
+{
+  "name": "UrPlus",
+  "identifier": "dk.thyxo.urplus.source",
+  "subtitle": "Ligner iPhonens Ur",
+  "iconURL": "https://raw.githubusercontent.com/Thyxo/UrPlus/main/icons/icon-512.png",
+  "website": "https://github.com/Thyxo/UrPlus",
+  "apps": [
+    {
+      "name": "Ur",
+      "bundleIdentifier": "dk.thyxo.urplus",
+      "developerName": "Thyxo",
+      "subtitle": "Verdensur, alarmer, stopur og tidtagninger",
+      "localizedDescription": "Ligner iPhonens Ur. Alarmen, ringeskærmen, stopuret og verdensuret viser tilskuerens valg.",
+      "iconURL": "https://raw.githubusercontent.com/Thyxo/UrPlus/main/icons/icon-512.png",
+      "tintColor": "FF9230",
+      "category": "utilities",
+      "appPermissions": { "entitlements": [], "privacy": { "NSAlarmKitUsageDescription": "Ur bruger alarmer, så de ringer, når telefonen er låst." } },
+      "versions": []
+    }
+  ]
+}

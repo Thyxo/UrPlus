@@ -1,0 +1,50 @@
+# XcodeGen-projekt (der committes ingen .xcodeproj): `xcodegen` i ios/ laver UrPlus.xcodeproj.
+name: UrPlus
+options:
+  bundleIdPrefix: dk.thyxo
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Manual
+    ENABLE_PREVIEWS: NO
+    GENERATE_INFOPLIST_FILE: NO
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  UrPlus:
+    type: application
+    platform: iOS
+    sources:
+      - path: UrPlus
+    info:
+      path: UrPlus/Info.plist
+      properties:
+        CFBundleDisplayName: Ur
+        CFBundleName: UrPlus
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # iOS' egne ord (Søg, Slet, Annuller …) skal være danske
+        CFBundleDevelopmentRegion: da
+        CFBundleLocalizations: [da]
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # Relæet holdes i live, mens telefonen er låst (kun når det er slået til)
+        UIBackgroundModes: [audio]
+        NSAlarmKitUsageDescription: "Ur bruger alarmer, så de ringer, når telefonen er låst."
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dk.thyxo.urplus
+        PRODUCT_NAME: UrPlus
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor

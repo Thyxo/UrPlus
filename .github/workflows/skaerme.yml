@@ -1,0 +1,54 @@
+# Fotograferer skærmene i simulatoren, så de kan sammenlignes med den ægte app. Kører aldrig på main og stopper intet.
+name: Skærmbilleder
+
+on:
+  push:
+    branches: ["claude/**", "skaerme/**"]
+    paths: ["ios/**", ".github/workflows/skaerme.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skaerme-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Byg til simulator
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+          curl -fsSL --retry 3 -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp
+          cd ios && /tmp/xcodegen/bin/xcodegen generate
+          xcodebuild build -project UrPlus.xcodeproj -scheme UrPlus -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' SYMROOT=$PWD/build CODE_SIGNING_ALLOWED=NO > /tmp/b.log 2>&1 || true
+          grep -E "error:|\*\* BUILD" /tmp/b.log | sort -u | head -80
+          test -d build/Debug-iphonesimulator/UrPlus.app
+      - name: Billeder
+        run: |
+          xcrun simctl list devices available | grep iPhone
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['platform']=='iOS' and r['isAvailable']][-1])")
+          D=$(xcrun simctl create ur com.apple.CoreSimulator.SimDeviceType.iPhone-16 "$RT")
+          xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b
+          xcrun simctl spawn "$D" defaults write -g AppleLanguages -array da-DK
+          xcrun simctl spawn "$D" defaults write -g AppleLocale da_DK
+          xcrun simctl shutdown "$D"; xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b
+          xcrun simctl install "$D" ios/build/Debug-iphonesimulator/UrPlus.app
+          mkdir -p shots
+          for s in warmup world world-edit city alarms alarms-edit alarm-add alarm-sound stop laps dial timers timer-sound timers-run ring ring-long panel; do
+            SIMCTL_CHILD_UR_SCREEN=$s xcrun simctl launch --terminate-running-process "$D" dk.thyxo.urplus || true
+            if [ $s = warmup ]; then sleep 15; else sleep 5; fi
+            xcrun simctl io "$D" screenshot "shots/$s.png" || true
+          done
+          rm -f shots/warmup.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skaerme
+          path: shots
+          if-no-files-found: ignore

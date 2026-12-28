@@ -1,0 +1,4 @@
+.DS_Store
+*.xcodeproj
+ios/UrPlus/Info.plist
+ios/build/
