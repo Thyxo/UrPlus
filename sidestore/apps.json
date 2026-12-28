@@ -14,8 +14,27 @@
       "iconURL": "https://raw.githubusercontent.com/Thyxo/UrPlus/main/icons/icon-512.png",
       "tintColor": "FF9230",
       "category": "utilities",
-      "appPermissions": { "entitlements": [], "privacy": { "NSAlarmKitUsageDescription": "Ur bruger alarmer, så de ringer, når telefonen er låst." } },
-      "versions": []
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSAlarmKitUsageDescription": "Ur bruger alarmer, så de ringer, når telefonen er låst."
+        }
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "2",
+          "date": "2026-12-28T18:35:56Z",
+          "localizedDescription": "Build 2",
+          "downloadURL": "https://github.com/Thyxo/UrPlus/releases/download/v1.0.0-2/UrPlus.ipa",
+          "size": 1643827,
+          "minOSVersion": "26.0"
+        }
+      ],
+      "version": "1.0.0",
+      "versionDate": "2026-12-28T18:35:56Z",
+      "downloadURL": "https://github.com/Thyxo/UrPlus/releases/download/v1.0.0-2/UrPlus.ipa",
+      "size": 1643827
     }
   ]
 }
